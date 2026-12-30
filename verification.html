@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avenue 28 staff scanner</title>
+<style>body{margin:auto;max-width:28rem;padding:1rem;background:#000;color:#fff;font:18px system-ui;text-align:center}input,button{width:100%;padding:1rem;margin-top:.6rem;font:inherit;box-sizing:border-box}#out{white-space:pre-line;padding:1rem;font-weight:700}</style></head><body>
+<h2>Entrance scanner</h2>
+<input id="pin" type="password" placeholder="Your staff PIN">
+<div id="cam"></div>
+<div id="out"></div>
+<button id="admit" hidden>Admit 1 person</button>
+<button id="next">Scan next ticket</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+const API='PASTE_YOUR_WEB_APP_URL_HERE';
+const $=id=>document.getElementById(id);let token='',busy=false;
+async function send(action){busy=true;$('admit').hidden=true;$('out').style.background='#333';$('out').textContent='Checking…';
+ try{const j=await(await fetch(API,{method:'POST',body:JSON.stringify({action,token,pin:$('pin').value})})).json();
+  if(j.error)throw Error(j.error);
+  $('out').textContent=j.result+(j.id?`\n${j.name}\n${j.id}\nSerial ${j.serial}\nApproved: ${j.size}\nAdmitted: ${j.used}\nRemaining: ${j.left}`:'');
+  $('out').style.background=/^(VALID|ADMITTED)/.test(j.result)?'#0a6b2a':'#9b111e';
+  $('admit').hidden=!(j.left>0);
+ }catch(x){$('out').textContent='NOT VERIFIED, do not admit on this screen.\n'+x.message;$('out').style.background='#9b111e'}}
+$('admit').onclick=()=>send('admit');
+$('next').onclick=()=>{busy=false;token='';$('out').textContent='';$('out').style.background='';$('admit').hidden=true};
+new Html5Qrcode('cam').start({facingMode:'environment'},{fps:10,qrbox:240},t=>{if(!busy){token=t;send('check')}})
+ .catch(e=>$('out').textContent='Camera not available: allow camera access and reload. '+e);
+</script></body></html>
