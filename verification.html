@@ -10,7 +10,7 @@
 <button id="next">Scan next ticket</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
-const API='PASTE_YOUR_WEB_APP_URL_HERE';
+const API='https://script.google.com/macros/s/AKfycbzJJ5arRMPtQfEh3wbv5ibbY9aDygxocM_hoXXAoRuWySIo4oLEQ09oGJu4oY1vJRd2/exec';
 const $=id=>document.getElementById(id);let token='',busy=false;
 async function send(action){busy=true;$('admit').hidden=true;$('out').style.background='#333';$('out').textContent='Checking…';
  try{const j=await(await fetch(API,{method:'POST',body:JSON.stringify({action,token,pin:$('pin').value})})).json();
