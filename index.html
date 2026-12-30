@@ -39,7 +39,7 @@ button{margin-top:1rem;background:var(--g);color:#000;font-weight:600;cursor:poi
 <section id="st" hidden><div class="spin" id="spin"></div><h2 id="title"></h2><p id="msg"></p><p id="info"></p><p>Save or bookmark this page's link to check again.</p></section>
 <p id="err" role="alert"></p>
 </main><script>
-const API='PASTE_YOUR_WEB_APP_URL_HERE';
+const API='https://script.google.com/macros/s/AKfycbzJJ5arRMPtQfEh3wbv5ibbY9aDygxocM_hoXXAoRuWySIo4oLEQ09oGJu4oY1vJRd2/exec';
 const $=id=>document.getElementById(id),f=$('f'),close=new Date('2026-12-31T18:00:00+06:00');
 const call=d=>fetch(API,{method:'POST',body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{if(j.error)throw Error(j.error);return j});
 const people=()=>f.type.value==='Single'?1:Number(f.people.value);
