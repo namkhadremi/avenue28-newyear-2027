@@ -26,12 +26,11 @@ button{margin-top:1rem;background:var(--g);color:#000;font-weight:600;cursor:poi
 <label>Contact number<input name="phone" type="tel" required></label>
 <label>Email (your ticket goes here)<input name="email" type="email" required></label>
 <h2 id="total"></h2>
-<p>Pay first, by scanning the DK Bank QR or by bank transfer.</p>
-<img src="assets/dkbank-qr.png" alt="DK Bank payment QR" width="240">
-<p>DK Bank, Namkha Demi<br><b>8157344634</b></p>
+<p>Pay first, by scanning the BOB QR or by bank transfer.</p>
+<img src="assets/dkbank-qr.png" alt="BOB payment QR" width="240">
+<p>BANK OF BHUTAN, AVENUE 28<br><b>220779867</b></p>
 <button type="button" id="copy">Copy account number</button>
 <label>Payment method<select name="method"><option>DK QR</option><option>Bank transfer</option></select></label>
-<label>RRNO / transaction reference<input name="rrno" required></label>
 <label>Amount you paid (Nu.)<input name="paid" type="number" required></label>
 <label>Payment screenshot (JPG or PNG, under 5 MB)<input id="shot" type="file" accept="image/png,image/jpeg" required></label>
 <button id="go">Submit booking</button>
@@ -39,13 +38,13 @@ button{margin-top:1rem;background:var(--g);color:#000;font-weight:600;cursor:poi
 <section id="st" hidden><div class="spin" id="spin"></div><h2 id="title"></h2><p id="msg"></p><p id="info"></p><p>Save or bookmark this page's link to check again.</p></section>
 <p id="err" role="alert"></p>
 </main><script>
-const API='PASTE_YOUR_WEB_APP_URL_HERE';
+const API='https://script.google.com/macros/s/AKfycbzJJ5arRMPtQfEh3wbv5ibbY9aDygxocM_hoXXAoRuWySIo4oLEQ09oGJu4oY1vJRd2/exec';
 const $=id=>document.getElementById(id),f=$('f'),close=new Date('2026-12-31T18:00:00+06:00');
 const call=d=>fetch(API,{method:'POST',body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{if(j.error)throw Error(j.error);return j});
 const people=()=>f.type.value==='Single'?1:Number(f.people.value);
 function update(){const g=f.type.value==='Group';$('peopleBox').hidden=!g;$('nameBox').hidden=g;f.elements.name.required=!g;$('total').textContent='Total: Nu. '+(people()*1300).toLocaleString('en-IN')}
 f.oninput=update;update();
-$('copy').onclick=()=>navigator.clipboard.writeText('8157344634').then(()=>$('copy').textContent='Copied');
+$('copy').onclick=()=>navigator.clipboard.writeText('220779867').then(()=>$('copy').textContent='Copied');
 function tick(){const s=Math.floor((close-Date.now())/1000);$('count').textContent=s>0?`Booking closes in ${Math.floor(s/3600)}h ${Math.floor(s/60)%60}m ${s%60}s`:'Online booking has closed.';if(s<=0)$('go').disabled=true}
 setInterval(tick,1000);tick();
 f.onsubmit=async e=>{e.preventDefault();$('err').textContent='';
