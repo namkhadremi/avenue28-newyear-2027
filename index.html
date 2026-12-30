@@ -1,68 +1,134 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avenue 28: New Year's Eve 2027</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&family=Jost:wght@400;600&display=swap">
-<style>
-:root{color-scheme:dark;--g:#d4af37}*{box-sizing:border-box}
-body{margin:0;background:#000;color:#f3ead2;font:16px/1.5 Jost,sans-serif}
-main{max-width:30rem;margin:auto;padding:1.5rem;text-align:center}
-h1{font:700 clamp(2.6rem,13vw,4.5rem)/1 'Bodoni Moda',serif;color:var(--g);margin:1rem 0}
-img{max-width:100%}.note{border-block:1px solid var(--g);padding:.75rem;font-weight:600}
-label{display:block;text-align:left;margin-top:.8rem}
-input,select,button{width:100%;padding:.8rem;font:inherit;background:#000;color:#f3ead2;border:1px solid #8a7328}
-button{margin-top:1rem;background:var(--g);color:#000;font-weight:600;cursor:pointer}
-.spin{width:3rem;height:3rem;margin:auto;border:4px solid #333;border-top-color:var(--g);border-radius:50%;animation:s 1s linear infinite}
-@keyframes s{to{transform:rotate(1turn)}}[hidden]{display:none!important}
-</style></head><body><main>
-<img src="assets/avenue28-logo.png" alt="Avenue 28" width="180">
-<h1>New Year's Eve 2027</h1>
-<p>31 December 2026, 8:30 PM onwards<br>Avenue 28 Club &amp; Lounge, Hongkong Market, Thimphu<br>Nu. 1,300 per person</p>
-<p id="count"></p>
-<p class="note">ONLINE BOOKING CLOSES AT 6:00 PM ON 31 DECEMBER 2026.</p>
-<form id="f">
-<label>Booking type<select name="type"><option>Single</option><option>Group</option></select></label>
-<label id="nameBox">Full name<input name="name" required></label>
-<label id="peopleBox" hidden>Number of people<input name="people" type="number" min="2" max="20" value="2"></label>
-<label>Contact number<input name="phone" type="tel" required></label>
-<label>Email (your ticket goes here)<input name="email" type="email" required></label>
-<h2 id="total"></h2>
-<p>Pay first, by scanning the BOB QR or by bank transfer.</p>
-<img src="assets/bob.png" alt="BOB payment QR" width="240">
-<p>Bank of Bhutan, Avenue 28<br><b>220779867</b></p>
-<button type="button" id="copy">Copy account number</button>
-<label>Payment method<select name="method"><option>BOB QR</option><option>Bank transfer</option></select></label>
-<label>Amount you paid (Nu.)<input name="paid" type="number" required></label>
-<label>Payment screenshot (JPG or PNG, under 5 MB)<input id="shot" type="file" accept="image/png,image/jpeg" required></label>
-<button id="go">Submit booking</button>
-</form>
-<section id="st" hidden><div class="spin" id="spin"></div><h2 id="title"></h2><p id="msg"></p><p id="info"></p><p>Save or bookmark this page's link to check again.</p></section>
-<p id="err" role="alert"></p>
-</main><script>
-const API='https://script.google.com/macros/s/AKfycbzJJ5arRMPtQfEh3wbv5ibbY9aDygxocM_hoXXAoRuWySIo4oLEQ09oGJu4oY1vJRd2/exec';
-const $=id=>document.getElementById(id),f=$('f'),close=new Date('2026-12-31T18:00:00+06:00');
-const call=d=>fetch(API,{method:'POST',body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{if(j.error)throw Error(j.error);return j});
-const people=()=>f.type.value==='Single'?1:Number(f.people.value);
-function update(){const g=f.type.value==='Group';$('peopleBox').hidden=!g;$('nameBox').hidden=g;f.elements.name.required=!g;$('total').textContent='Total: Nu. '+(people()*1300).toLocaleString('en-IN')}
-f.oninput=update;update();
-$('copy').onclick=()=>navigator.clipboard.writeText('220779867').then(()=>$('copy').textContent='Copied');
-function tick(){const s=Math.floor((close-Date.now())/1000);$('count').textContent=s>0?`Booking closes in ${Math.floor(s/3600)}h ${Math.floor(s/60)%60}m ${s%60}s`:'Online booking has closed.';if(s<=0)$('go').disabled=true}
-setInterval(tick,1000);tick();
-f.onsubmit=async e=>{e.preventDefault();$('err').textContent='';
- if(!confirm(`Submit ${people()} ticket(s) for ${f.email.value}? Total Nu. ${people()*1300}`))return;
- $('go').disabled=true;$('go').textContent='Sending…';
- try{const file=$('shot').files[0];if(file.size>5e6)throw Error('Screenshot must be under 5 MB.');
-  const shot=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});
-  const j=await call({...Object.fromEntries(new FormData(f)),action:'book',shot});
-  location.hash=j.id+'~'+j.key;location.reload();
- }catch(x){$('err').textContent=x.message;$('go').disabled=false;$('go').textContent='Submit booking'}};
-async function poll(id,key){let wait=true;
- try{const j=await call({action:'status',id,key});
-  const view={PENDING:['WAIT FOR A MINUTE, YOUR PAYMENT IS VERIFYING...','Thank you for your payment. The Avenue 28 team is verifying your transaction. Your ticket will be emailed once approved.'],
-   APPROVED:j.email==='SENT'?['PAYMENT APPROVED!','Your ticket has been sent to your email. Check spam too.']:['PAYMENT APPROVED!','Your ticket is being prepared and will be emailed.'],
-   REJECTED:['PAYMENT REJECTED','Please contact the Avenue 28 administration team.']}[j.status];
-  $('title').textContent=view[0];$('msg').textContent=view[1];$('info').textContent=`Booking ID ${j.id}, ${j.people} people, Nu. ${j.amount}`;
-  wait=j.status==='PENDING'||(j.status==='APPROVED'&&j.email!=='SENT');$('err').textContent='';
- }catch(x){$('err').textContent=x.message}
- $('spin').hidden=!wait;if(wait)setTimeout(()=>poll(id,key),20000)}
-if(location.hash){const[id,key]=location.hash.slice(1).split('~');f.hidden=true;$('st').hidden=false;poll(id,key)}
-</script></body></html>
+const PRICE = 1300, TZ = 'Asia/Thimphu';
+const DEADLINE = new Date('2026-12-31T18:00:00+06:00');
+const HEAD = ['Booking ID','Date','Time','Type','Name','People','Phone','Email','Method','Unused','Amount','Screenshot ID','Status','Serial Start','Serial End','QR Token','PDF ID','Ticket Status','Email Status','Approval Date','Rejection Reason','Lookup Key'];
+const props = () => PropertiesService.getScriptProperties();
+const sheet = n => SpreadsheetApp.getActive().getSheetByName(n);
+const now = f => Utilities.formatDate(new Date(), TZ, f || 'yyyy-MM-dd HH:mm:ss');
+const safe = v => { v = String(v || '').trim().slice(0, 100); return /^[=+\-@]/.test(v) ? "'" + v : v; };
+const esc = v => String(v).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const rows = () => sheet('BOOKINGS').getDataRange().getValues();
+function locked(fn) { const l = LockService.getScriptLock(); l.waitLock(30000); try { return fn(); } finally { SpreadsheetApp.flush(); l.releaseLock(); } }
+
+// Run once from the editor.
+function setup() {
+  const ss = SpreadsheetApp.getActive();
+  const make = (n, h) => { let s = ss.getSheetByName(n) || ss.insertSheet(n); s.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold'); s.setFrozenRows(1); return s; };
+  const b = make('BOOKINGS', HEAD);
+  b.getRange('G:G').setNumberFormat('@'); b.getRange('J:J').setNumberFormat('@');
+  const col = b.getRange('M2:M2000');
+  col.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['PENDING','APPROVED','REJECTED'], true).setAllowInvalid(false).build());
+  b.setConditionalFormatRules([['PENDING','#ffe599'],['APPROVED','#b6d7a8'],['REJECTED','#ea9999']].map(([t, c]) => SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(t).setBackground(c).setRanges([col]).build()));
+  make('QR_TOKENS', ['Booking ID','Token','Group Size','Admitted','Created','Last Scan']).protect().setWarningOnly(true);
+  make('ADMISSIONS', ['Time','Booking ID','Staff','Result','Admitted','Remaining']);
+  make('DASHBOARD', ['Measure','Value']).getRange('A2:B8').setValues([
+    ['Total bookings','=COUNTA(BOOKINGS!A2:A)'], ['People booked','=SUM(BOOKINGS!F2:F)'],
+    ['Pending','=COUNTIF(BOOKINGS!M2:M,"PENDING")'], ['Approved','=COUNTIF(BOOKINGS!M2:M,"APPROVED")'],
+    ['Rejected','=COUNTIF(BOOKINGS!M2:M,"REJECTED")'], ['Approved revenue (Nu.)','=SUMIF(BOOKINGS!M2:M,"APPROVED",BOOKINGS!K2:K)'],
+    ['Admitted','=SUM(QR_TOKENS!D2:D)']]);
+  if (!props().getProperty('FOLDER')) props().setProperty('FOLDER', DriveApp.createFolder('Avenue 28 NYE Private Files').getId());
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
+}
+
+function doPost(e) {
+  let out;
+  try {
+    const d = JSON.parse(e.postData.contents);
+    const actions = { book: submitBooking, status: getStatus, check: d => scan(d, false), admit: d => scan(d, true) };
+    if (!actions[d.action]) throw new Error('Unknown request');
+    out = actions[d.action](d);
+  } catch (err) { out = { error: err.message }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function submitBooking(d) {
+  if (new Date() >= DEADLINE) throw new Error('Online booking has closed.');
+  const n = d.type === 'Single' ? 1 : Number(d.people);
+  if (!Number.isInteger(n) || n < 1 || n > 20) throw new Error('Choose 1 to 20 people.');
+  if (d.type === 'Single' && !safe(d.name)) throw new Error('Enter your full name.');
+  if (!/^\+?\d{8,15}$/.test(d.phone) || !/^\S+@\S+\.\S+$/.test(d.email)) throw new Error('Check your phone number and email.');
+  if (Number(d.paid) !== n * PRICE) throw new Error('Amount paid must be Nu. ' + n * PRICE);
+  const m = /^data:(image\/(png|jpeg));base64,(.+)$/.exec(d.shot || '');
+  if (!m || m[3].length > 7000000) throw new Error('Upload a JPG or PNG under 5 MB.');
+  return locked(() => {
+    const id = 'AV28-' + Utilities.getUuid().slice(0, 8).toUpperCase(), key = Utilities.getUuid();
+    const file = DriveApp.getFolderById(props().getProperty('FOLDER')).createFile(Utilities.newBlob(Utilities.base64Decode(m[3]), m[1], id + '-payment'));
+    sheet('BOOKINGS').appendRow([id, now('yyyy-MM-dd'), now('HH:mm:ss'), d.type === 'Single' ? 'Single' : 'Group', d.type === 'Single' ? safe(d.name) : 'Group booking', n, "'" + d.phone, safe(d.email), d.method === 'Bank transfer' ? d.method : 'DK QR', '', n * PRICE, file.getId(), 'PENDING', '', '', '', '', '', '', '', '', key]);
+    return { id, key, people: n, amount: n * PRICE, status: 'PENDING' };
+  });
+}
+
+function getStatus(d) {
+  const r = rows().find(r => r[0] === d.id && r[21] === d.key);
+  if (!r) throw new Error('Booking not found.');
+  return { id: r[0], people: r[5], amount: r[10], status: r[12], email: r[18] };
+}
+
+// Installable trigger: runs when you change Status.
+function onStatusEdit(e) {
+  const s = e.range.getSheet();
+  if (s.getName() !== 'BOOKINGS') return;
+  for (let row = Math.max(2, e.range.getRow()); row <= e.range.getLastRow(); row++)
+    if (e.range.getColumn() <= 13 && e.range.getLastColumn() >= 13 && s.getRange(row, 13).getValue() === 'APPROVED') issue(row);
+}
+function onOpen() { SpreadsheetApp.getUi().createMenu('Avenue 28').addItem('Retry ticket for selected row', 'retrySelected').addToUi(); }
+function retrySelected() { const row = sheet('BOOKINGS').getActiveRange().getRow(); if (row > 1) issue(row); }
+
+// Safe to repeat: reuses serials, token and PDF, and never re-sends a SENT email.
+function issue(row) {
+  locked(() => {
+    const s = sheet('BOOKINGS'), range = s.getRange(row, 1, 1, HEAD.length), r = range.getValues()[0];
+    const set = (i, v) => { r[i] = v; s.getRange(row, i + 1).setValue(v); };
+    if (r[12] !== 'APPROVED' || r[18] === 'SENT') return;
+    try {
+      if (r[10] !== r[5] * PRICE) throw new Error('Amount does not match');
+      if (!r[13]) {
+        const start = Number(props().getProperty('SERIAL') || 0) + 1, end = start + r[5] - 1;
+        props().setProperty('SERIAL', String(end));
+        set(13, start); set(14, end); set(19, now());
+      }
+      if (!r[15]) set(15, (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+      const q = sheet('QR_TOKENS');
+      if (!q.getDataRange().getValues().some(x => x[1] === r[15])) q.appendRow([r[0], r[15], r[5], 0, now(), '']);
+      if (!r[16]) set(16, makePdf(r).getId());
+      set(17, 'GENERATED');
+      MailApp.sendEmail({ to: r[7], name: 'Avenue 28 Club & Lounge', subject: "Your Avenue 28 New Year's Eve 2027 Digital Ticket",
+        body: "Dear Customer,\n\nThank you for booking with Avenue 28 Club & Lounge. Your payment has been verified and your digital ticket is attached.\n\nDate: 31 December 2026\nTime: 8:30 PM onwards\nVenue: Avenue 28 Club & Lounge, Hongkong Market, Thimphu.\n\nKeep your QR code ready at the entrance. We look forward to celebrating with you!\n\nRegards,\nAvenue 28 Club & Lounge",
+        attachments: [DriveApp.getFileById(r[16]).getBlob()] });
+      set(18, 'SENT');
+    } catch (err) { set(18, 'FAILED: ' + err.message); }
+  });
+}
+
+function makePdf(r) {
+  const qr = UrlFetchApp.fetch('https://quickchart.io/qr?size=300&margin=2&text=' + r[15]).getBlob();
+  const uri = b => 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes());
+  const logoId = props().getProperty('LOGO');
+  const logo = logoId ? '<img width="150" src="' + uri(DriveApp.getFileById(logoId).getBlob()) + '">' : '<h2>AVENUE 28</h2>';
+  const pad = n => String(n).padStart(3, '0');
+  const serial = r[13] === r[14] ? pad(r[13]) : pad(r[13]) + ' to ' + pad(r[14]);
+  const html = '<html><body><table width="100%" bgcolor="#000000" cellpadding="24"><tr><td align="center" style="color:#d4af37;font-family:serif">' + logo +
+    "<h1>NEW YEAR'S EVE 2027</h1><p>31 December 2026, 8:30 PM onwards<br>Avenue 28 Club &amp; Lounge, Hongkong Market, Thimphu</p>" +
+    '<h2>' + esc(r[4]) + '</h2><p>Booking ' + r[0] + '<br>People: ' + r[5] + '<br>Serial: ' + serial + '<br>Paid: Nu. ' + r[10] + '</p>' +
+    '<img width="220" src="' + uri(qr) + '"><p>Admits ' + r[5] + '. Show this QR at the entrance.<br>Each admission can be used once only. Do not share.</p></td></tr></table></body></html>';
+  const pdf = Utilities.newBlob(html, 'text/html').getAs('application/pdf').setName(r[0] + '.pdf');
+  return DriveApp.getFolderById(props().getProperty('FOLDER')).createFile(pdf);
+}
+
+function scan(d, admit) {
+  const cache = CacheService.getScriptCache(), fails = Number(cache.get('fails') || 0);
+  if (fails > 30) throw new Error('Too many wrong PINs. Wait 10 minutes.');
+  const staff = JSON.parse(props().getProperty('STAFF') || '{}')[d.pin];
+  if (!staff) { cache.put('fails', String(fails + 1), 600); throw new Error('Wrong staff PIN.'); }
+  return locked(() => {
+    const q = sheet('QR_TOKENS'), t = q.getDataRange().getValues(), i = t.findIndex((x, n) => n && x[1] === d.token);
+    const r = i > 0 && rows().find(x => x[0] === t[i][0] && x[15] === d.token);
+    const log = (result, a, left) => sheet('ADMISSIONS').appendRow([now(), r ? r[0] : '', staff, result, a, left]);
+    if (!r || r[12] !== 'APPROVED') { const why = !r ? 'INVALID OR UNRECOGNISED TICKET' : 'INVALID ENTRY: PAYMENT ' + r[12]; log(why, '', ''); return { result: why }; }
+    const size = r[5]; let used = Number(t[i][3]);
+    let result = used >= size ? 'TICKET ALREADY USED' : 'VALID TICKET';
+    if (admit && used < size) { used++; q.getRange(i + 1, 4).setValue(used); q.getRange(i + 1, 6).setValue(now()); result = 'ADMITTED'; }
+    log(result, used, size - used);
+    return { result, name: r[4], id: r[0], serial: r[13] + ' to ' + r[14], size, used, left: size - used };
+  });
+}
